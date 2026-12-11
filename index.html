@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+  <title>Genesis Pond — Artificial Life &amp; Neural Evolution Observatory</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Full-bleed interactive microscope viewport -->
+    <main class="viewport" aria-label="Genesis Pond Simulation Viewport">
+      <canvas id="pond-canvas" aria-label="Interactive artificial life pond"></canvas>
+
+      <!-- Subtle floating speciation toast -->
+      <div id="event-toast" class="event-toast" role="status" aria-live="polite" hidden></div>
+
+      <!-- Top Observatory HUD -->
+      <header class="top-hud">
+        <div class="hud-group brand-group">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5" opacity="0.8" />
+              <circle cx="10.5" cy="11.5" r="3.4" fill="currentColor" opacity="0.9" />
+              <circle cx="15.5" cy="9.5" r="1.2" fill="#e0f2fe" />
+              <circle cx="15.5" cy="13.8" r="1.2" fill="#e0f2fe" />
+              <path d="M4.2 13.5C2.5 14.5 2.2 17 1.2 18.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>GENESIS POND</h1>
+            <span class="brand-sub">Neural Evolution Observatory</span>
+          </div>
+
+          <label class="sr-only" for="biome-select">Biome Scenario</label>
+          <select id="biome-select" class="hud-select" title="Switch ecosystem biome">
+            <option value="tidepool">Balanced Tidepool</option>
+            <option value="arms_race">Predator Arms Race</option>
+            <option value="current_maze">Current Maze</option>
+            <option value="famine_bloom">Famine &amp; Bloom</option>
+          </select>
+        </div>
+
+        <div class="hud-group stats-strip" aria-label="Live ecosystem telemetry">
+          <div class="stat-pill">
+            <span class="stat-label">Pop</span>
+            <strong id="stat-pop">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Species</span>
+            <strong id="stat-species">0</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Max Gen</span>
+            <strong id="stat-gen">1</strong>
+          </div>
+          <div class="stat-pill">
+            <span class="stat-label">Epoch</span>
+            <strong id="stat-time">00:00</strong>
+          </div>
+        </div>
+
+        <div class="hud-group controls-group">
+          <div class="segmented" role="group" aria-label="Simulation speed">
+            <button type="button" id="btn-play-pause" class="seg-btn icon-only" title="Pause / Resume (Space)" aria-label="Pause or resume simulation">
+              <span id="play-icon">❚❚</span>
+            </button>
+            <button type="button" class="seg-btn speed-btn active" data-speed="1" title="Normal speed">1×</button>
+            <button type="button" class="seg-btn speed-btn" data-speed="2" title="2× speed">2×</button>
+            <button type="button" class="seg-btn speed-btn" data-speed="5" title="5× speed">5×</button>
+            <button type="button" class="seg-btn speed-btn" data-speed="20" title="20× rapid evolution">20×</button>
+          </div>
+
+          <button type="button" id="btn-vision" class="hud-btn" title="Toggle all vision cones (V)" aria-pressed="false">Vision</button>
+          <button type="button" id="btn-flow" class="hud-btn" title="Toggle fluid current vectors (C)" aria-pressed="false">Flow</button>
+          <button type="button" id="btn-audio" class="hud-btn" title="Toggle hydrophone ambience (M)" aria-pressed="false">Audio</button>
+          <button type="button" id="btn-fit" class="hud-btn" title="Fit pond to screen (R)">Fit</button>
+          <button type="button" id="btn-reset" class="hud-btn danger-soft" title="Reset ecosystem">Reset</button>
+          <button type="button" id="btn-help" class="hud-btn icon-round" title="Field Guide &amp; Shortcuts" aria-label="Open field guide">?</button>
+        </div>
+      </header>
+
+      <!-- Bottom Interactive Tool Dock -->
+      <nav class="tool-dock-wrap" aria-label="Pond interaction tools">
+        <div id="spawn-subbar" class="spawn-subbar" hidden>
+          <span class="subbar-label">Spawn Diet:</span>
+          <button type="button" class="sub-chip active" data-archetype="random">Auto</button>
+          <button type="button" class="sub-chip" data-archetype="herbivore">Herbivore</button>
+          <button type="button" class="sub-chip" data-archetype="omnivore">Omnivore</button>
+          <button type="button" class="sub-chip" data-archetype="predator">Predator</button>
+        </div>
+
+        <div class="tool-dock" role="toolbar" aria-label="Sculpting and inspection tools">
+          <button type="button" class="tool-btn active" data-tool="inspect" title="Click organism to inspect brain, drag to pan (1)">
+            <span class="tool-icon" aria-hidden="true">◎</span>
+            <span class="tool-name">Inspect</span>
+            <kbd>1</kbd>
+          </button>
+          <button type="button" class="tool-btn" data-tool="feed" title="Click or drag to scatter nutrient plankton (2)">
+            <span class="tool-icon" aria-hidden="true">✦</span>
+            <span class="tool-name">Feed</span>
+            <kbd>2</kbd>
+          </button>
+          <button type="button" class="tool-btn" data-tool="current" title="Drag across water to sculpt fluid currents (3)">
+            <span class="tool-icon" aria-hidden="true">≈</span>
+            <span class="tool-name">Current</span>
+            <kbd>3</kbd>
+          </button>
+          <button type="button" class="tool-btn" data-tool="reef" title="Click or drag to build coral reefs (4)">
+            <span class="tool-icon" aria-hidden="true">⬡</span>
+            <span class="tool-name">Reef</span>
+            <kbd>4</kbd>
+          </button>
+          <button type="button" class="tool-btn" data-tool="mutagen" title="Drop mutagenic field to accelerate evolution (5)">
+            <span class="tool-icon" aria-hidden="true">☢</span>
+            <span class="tool-name">Mutagen</span>
+            <kbd>5</kbd>
+          </button>
+          <button type="button" class="tool-btn" data-tool="spawn" title="Click pond to introduce new organism (6)">
+            <span class="tool-icon" aria-hidden="true">⊕</span>
+            <span class="tool-name">Spawn</span>
+            <kbd>6</kbd>
+          </button>
+          <button type="button" class="tool-btn" data-tool="erase" title="Erase reefs, currents, or mutagen fields (7)">
+            <span class="tool-icon" aria-hidden="true">✕</span>
+            <span class="tool-name">Erase</span>
+            <kbd>7</kbd>
+          </button>
+        </div>
+      </nav>
+    </main>
+
+    <!-- Collapsible Right Scientific Inspector Drawer -->
+    <aside id="inspector-drawer" class="inspector-drawer" aria-label="Scientific Inspector">
+      <button type="button" id="btn-drawer-toggle" class="drawer-collapse-btn" title="Collapse or expand inspector" aria-expanded="true">
+        <span id="drawer-toggle-icon">›</span>
+      </button>
+
+      <div class="drawer-tabs" role="tablist">
+        <button type="button" id="tab-ecosystem" class="drawer-tab active" role="tab" aria-selected="true">Ecosystem</button>
+        <button type="button" id="tab-specimen" class="drawer-tab" role="tab" aria-selected="false">Specimen Brain</button>
+      </div>
+
+      <!-- TAB 1: ECOSYSTEM OBSERVATORY -->
+      <section id="panel-ecosystem" class="drawer-panel" role="tabpanel" aria-labelledby="tab-ecosystem">
+        <div class="card">
+          <div class="card-header">
+            <h2>Population Dynamics</h2>
+            <div class="chart-legend">
+              <span class="leg herb"><i></i>Herb</span>
+              <span class="leg omni"><i></i>Omni</span>
+              <span class="leg pred"><i></i>Pred</span>
+              <span class="leg food"><i></i>Food</span>
+            </div>
+          </div>
+          <canvas id="telemetry-canvas" class="telemetry-canvas"></canvas>
+          <div class="mini-metrics">
+            <div><span>Births</span><strong id="metric-births">0</strong></div>
+            <div><span>Deaths</span><strong id="metric-deaths">0</strong></div>
+            <div><span>Food</span><strong id="metric-food">0</strong></div>
+            <div><span>Avg Brain</span><strong id="metric-complexity">0.00</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Active Species Clades</h2>
+            <span class="hint-text">Hover to highlight · Click to inspect</span>
+          </div>
+          <ul id="species-list" class="species-list"></ul>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Evolution Lab Controls</h2>
+          </div>
+          <div class="slider-grid">
+            <label class="slider-row">
+              <div class="slider-meta"><span>Mutation Rate</span><strong id="val-mutation">1.0×</strong></div>
+              <input id="slider-mutation" type="range" min="0.2" max="3.0" step="0.1" value="1.0" />
+            </label>
+            <label class="slider-row">
+              <div class="slider-meta"><span>Plankton Fertility</span><strong id="val-food">2.8</strong></div>
+              <input id="slider-food" type="range" min="0.6" max="6.0" step="0.2" value="2.8" />
+            </label>
+            <label class="slider-row">
+              <div class="slider-meta"><span>Metabolism Cost</span><strong id="val-metabolism">1.0×</strong></div>
+              <input id="slider-metabolism" type="range" min="0.5" max="1.8" step="0.05" value="1.0" />
+            </label>
+            <label class="slider-row">
+              <div class="slider-meta"><span>Current Strength</span><strong id="val-current">1.0×</strong></div>
+              <input id="slider-current" type="range" min="0.0" max="2.5" step="0.1" value="1.0" />
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Chronicle Log</h2>
+          </div>
+          <ul id="chronicle-list" class="chronicle-list"></ul>
+        </div>
+      </section>
+
+      <!-- TAB 2: LIVE SPECIMEN & NEURAL BRAIN INSPECTOR -->
+      <section id="panel-specimen" class="drawer-panel" role="tabpanel" aria-labelledby="tab-specimen" hidden>
+        <div id="specimen-empty" class="empty-state">
+          <div class="empty-orb" aria-hidden="true">◎</div>
+          <h3>No Specimen Selected</h3>
+          <p>Click any swimming organism in the pond—or select a clade from the Ecosystem tab—to inspect its live firing recurrent neural network, sensory rays, and family lineage.</p>
+          <button type="button" id="btn-select-fittest" class="primary-btn">Inspect Fittest Organism</button>
+        </div>
+
+        <div id="specimen-content" hidden>
+          <div class="card specimen-hero">
+            <div class="specimen-title-row">
+              <span id="spec-swatch" class="species-swatch"></span>
+              <div class="specimen-headings">
+                <h2 id="spec-name" class="latin-name">Luminaria velox</h2>
+                <div class="specimen-badges">
+                  <span id="spec-diet-badge" class="badge herb">Herbivore</span>
+                  <span id="spec-gen-badge" class="badge neutral">Gen 1</span>
+                  <span id="spec-status-badge" class="badge alive">Alive</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="specimen-actions">
+              <button type="button" id="btn-follow" class="action-btn" aria-pressed="false" title="Lock camera onto specimen (F)">Follow</button>
+              <button type="button" id="btn-feed-spec" class="action-btn" title="Drop plankton right beside this specimen">Feed</button>
+              <button type="button" id="btn-clone-spec" class="action-btn" title="Clone genome and neural weights">Clone</button>
+              <button type="button" id="btn-deselect" class="action-btn subtle" title="Return to ecosystem view (Esc)">Close</button>
+            </div>
+
+            <div class="energy-wrap">
+              <div class="energy-meta">
+                <span>Metabolic Energy</span>
+                <strong id="spec-energy-text">0 / 100</strong>
+              </div>
+              <div class="progress-track">
+                <div id="spec-energy-bar" class="progress-fill"></div>
+              </div>
+            </div>
+
+            <div class="mini-metrics">
+              <div><span>Age</span><strong id="spec-age">0s</strong></div>
+              <div><span>Offspring</span><strong id="spec-offspring">0</strong></div>
+              <div><span>Eaten</span><strong id="spec-eaten">0</strong></div>
+              <div><span>Kills</span><strong id="spec-kills">0</strong></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Live Neural Network</h2>
+              <span class="hint-text">10 → 8 (recurrent) → 4</span>
+            </div>
+            <canvas id="brain-canvas" class="brain-canvas"></canvas>
+            <div class="brain-legend">
+              <span><i class="dot pos"></i>Excitatory</span>
+              <span><i class="dot neg"></i>Inhibitory</span>
+              <span><i class="dot rec"></i>Recurrent Memory</span>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Phenotype &amp; Genome</h2>
+              <span id="spec-mut-delta" class="hint-text">Δ 0.00</span>
+            </div>
+            <div id="genome-bars" class="genome-bars"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Lineage &amp; Kin</h2>
+            </div>
+            <div id="lineage-container" class="lineage-container"></div>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- Native Accessible Field Guide Dialog -->
+  <dialog id="help-dialog" class="help-dialog">
+    <div class="dialog-header">
+      <h2>Genesis Pond — Field Guide</h2>
+      <button type="button" id="btn-help-close" class="hud-btn icon-round" aria-label="Close field guide">✕</button>
+    </div>
+    <div class="dialog-body">
+      <p>Every organism in <strong>Genesis Pond</strong> is piloted by its own <strong>recurrent neural network</strong> (10 sensory inputs → 8 hidden interneurons with short-term memory → 4 motor outputs) and shaped by heritable morphology genes.</p>
+      <ul>
+        <li><strong>True Darwinian Evolution:</strong> Organisms burn energy to swim, dash, see farther, and wear armor. When they gather enough energy, they divide via mitosis—passing mutated weights and body traits to offspring. Large genetic shifts mint brand-new species clades.</li>
+        <li><strong>Nutrient Cycling:</strong> Herbivores (emerald/aqua) graze drifting plankton; predators (coral/amber) with mandibles hunt smaller creatures; deceased cells dissolve into warm amber detritus.</li>
+        <li><strong>Sculpt the Habitat:</strong> Paint swirling currents, build coral reefs to force spatial navigation, scatter food blooms, or drop violet <em>Mutagen</em> fields to accelerate evolutionary bursts.</li>
+      </ul>
+      <div class="shortcut-grid">
+        <div><kbd>Space</kbd> Pause / Play</div>
+        <div><kbd>1</kbd>–<kbd>7</kbd> Switch Tools</div>
+        <div><kbd>Wheel</kbd> Zoom Camera</div>
+        <div><kbd>Drag</kbd> Pan (Inspect / Right-drag)</div>
+        <div><kbd>F</kbd> Follow Selected</div>
+        <div><kbd>V</kbd> / <kbd>C</kbd> Vision / Flow Overlay</div>
+        <div><kbd>R</kbd> Fit Pond to View</div>
+        <div><kbd>Esc</kbd> Deselect Specimen</div>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

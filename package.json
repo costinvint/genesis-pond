@@ -1,0 +1,11 @@
+{
+  "name": "genesis-pond",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Artificial life and live recurrent neural-network evolution observatory",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/simulation.test.mjs"
+  }
+}
